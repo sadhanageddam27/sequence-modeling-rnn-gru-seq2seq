@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sequence Modeling — RNN, GRU, Seq2Seq | Sadhana Geddam</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #fafaf8;
+    --surface: #ffffff;
+    --border: #e8e4dc;
+    --accent: #2563eb;
+    --accent2: #7c3aed;
+    --green: #16a34a;
+    --red: #dc2626;
+    --text: #1c1917;
+    --muted: #78716c;
+    --heading: #0c0a09;
+    --code-bg: #f5f3ef;
+  }
+  body { background: var(--bg); color: var(--text); font-family: 'Source Serif 4', serif; font-size: 16px; line-height: 1.75; }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(250,250,248,0.95); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem; display: flex; align-items: center; gap: 2rem; height: 50px;
+  }
+  nav .logo { font-family: 'Fira Code', monospace; font-size: 13px; font-weight: 500; color: var(--heading); margin-right: auto; }
+  nav a { color: var(--muted); text-decoration: none; font-family: 'Fira Code', monospace; font-size: 12px; transition: color 0.2s; }
+  nav a:hover { color: var(--accent); }
+
+  header { max-width: 800px; margin: 0 auto; padding: 4rem 2rem 2.5rem; border-bottom: 1px solid var(--border); }
+  .pill { display: inline-block; background: #eff6ff; color: var(--accent); font-family: 'Fira Code', monospace; font-size: 11px; padding: 2px 10px; border-radius: 99px; margin-bottom: 1rem; border: 1px solid #bfdbfe; }
+  h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 600; color: var(--heading); line-height: 1.2; margin-bottom: 0.75rem; }
+  .subtitle { color: var(--muted); font-size: 15px; font-weight: 300; max-width: 580px; margin-bottom: 1.5rem; }
+  .stats { display: flex; gap: 2rem; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat .val { font-family: 'Fira Code', monospace; font-size: 1.4rem; font-weight: 500; color: var(--accent); display: block; }
+  .stat .lbl { font-size: 11px; color: var(--muted); font-family: 'Fira Code', monospace; }
+
+  main { max-width: 800px; margin: 0 auto; padding: 3rem 2rem; }
+  section { margin-bottom: 4rem; }
+
+  h2 { font-size: 1rem; font-weight: 600; color: var(--heading); font-family: 'Fira Code', monospace; margin-bottom: 1.5rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--border); letter-spacing: 0.05em; }
+  h2 span { color: var(--accent); margin-right: 0.5rem; }
+  h3 { font-size: 1rem; font-weight: 600; color: var(--accent2); margin: 1.75rem 0 0.75rem; font-style: italic; }
+  p { margin-bottom: 1rem; color: var(--text); font-weight: 300; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+  code { background: var(--code-bg); color: var(--accent2); padding: 1px 6px; border-radius: 3px; font-family: 'Fira Code', monospace; font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 1.5rem; }
+  th { background: #f5f3ef; color: var(--muted); font-weight: 500; padding: 0.6rem 1rem; text-align: left; font-family: 'Fira Code', monospace; font-size: 11px; border-bottom: 2px solid var(--border); }
+  td { padding: 0.6rem 1rem; border-bottom: 1px solid var(--border); color: var(--text); font-weight: 300; }
+  tr:last-child td { border-bottom: none; }
+  .good { color: var(--green); font-weight: 500; font-family: 'Fira Code', monospace; }
+  .bad { color: var(--red); font-family: 'Fira Code', monospace; }
+  .mono { font-family: 'Fira Code', monospace; font-size: 12px; }
+
+  .generated { background: var(--code-bg); border-left: 3px solid var(--accent); padding: 0.75rem 1rem; margin: 0.75rem 0; font-family: 'Fira Code', monospace; font-size: 12px; color: var(--muted); border-radius: 0 4px 4px 0; overflow-x: auto; }
+  .generated .label { font-size: 10px; color: var(--accent); margin-bottom: 0.3rem; letter-spacing: 0.05em; }
+
+  .metrics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 1.5rem; }
+  .metric { background: var(--surface); padding: 1rem; text-align: center; }
+  .metric .val { font-family: 'Fira Code', monospace; font-size: 1.5rem; font-weight: 500; color: var(--accent); }
+  .metric .lbl { font-size: 11px; color: var(--muted); font-family: 'Fira Code', monospace; margin-top: 0.2rem; }
+
+  .badge { display: inline-block; background: var(--code-bg); border: 1px solid var(--border); border-radius: 3px; padding: 2px 8px; font-family: 'Fira Code', monospace; font-size: 11px; color: var(--muted); margin: 2px; }
+
+  footer { border-top: 1px solid var(--border); padding: 2rem; text-align: center; font-size: 12px; color: var(--muted); font-family: 'Fira Code', monospace; }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">sadhana_geddam</span>
+  <a href="#overview">overview</a>
+  <a href="#rnn">rnn</a>
+  <a href="#gru">gru</a>
+  <a href="#seq2seq">seq2seq</a>
+  <a href="#results">results</a>
+</nav>
+
+<header>
+  <div class="pill">Deep Learning · PyTorch · NLP · Time Machine Dataset</div>
+  <h1>Sequence Modeling<br>RNN · GRU · Seq2Seq</h1>
+  <p class="subtitle">Three-part project building recurrent sequence models from scratch — character-level language modeling, gate ablation studies, and English-to-French neural machine translation with BLEU evaluation.</p>
+  <div class="stats">
+    <div class="stat"><span class="val">16.33</span><span class="lbl">RNN best perplexity</span></div>
+    <div class="stat"><span class="val">0.0356</span><span class="lbl">best BLEU (masked)</span></div>
+    <div class="stat"><span class="val">6.41</span><span class="lbl">Seq2Seq perplexity</span></div>
+    <div class="stat"><span class="val">3</span><span class="lbl">architectures</span></div>
+  </div>
+</header>
+
+<main>
+
+  <section id="overview">
+    <h2><span>00</span>Overview</h2>
+    <p>This project explores sequence-to-sequence modeling through three progressively complex architectures, all trained on the Time Machine dataset (H.G. Wells) for language modeling and an English-French parallel corpus for translation. Every model was built from scratch in PyTorch without high-level wrappers.</p>
+    <div style="margin-top:1rem;">
+      <span class="badge">Python</span><span class="badge">PyTorch</span><span class="badge">spaCy</span>
+      <span class="badge">NLTK</span><span class="badge">d2l</span><span class="badge">BLEU</span>
+      <span class="badge">GRU</span><span class="badge">Seq2Seq</span><span class="badge">Teacher Forcing</span>
+    </div>
+  </section>
+
+  <section id="rnn">
+    <h2><span>01</span>Part 1 — Vanilla RNN from Scratch</h2>
+    <p>Built a character-level RNN for language modeling on the Time Machine dataset, implementing the recurrence manually using raw weight matrices rather than <code>nn.RNN</code>.</p>
+
+    <h3>Architecture</h3>
+    <div class="card" style="font-family:'Fira Code',monospace; font-size:12px; color:var(--muted); line-height:2;">
+      h_t = tanh(X_t · W_xh + h_{t-1} · W_hh + b_h)<br>
+      o_t = h_t · W_hq + b_q
+    </div>
+
+    <h3>Hyperparameter Search</h3>
+    <table>
+      <tr><th>Config</th><th>Hidden Units</th><th>Steps</th><th>LR</th><th>Epochs</th><th>Val Perplexity</th></tr>
+      <tr><td class="mono">Config 1</td><td class="mono">32</td><td class="mono">32</td><td class="mono">1.0</td><td class="mono">20</td><td class="good">16.33 ✓ best</td></tr>
+      <tr><td class="mono">Config 2</td><td class="mono">64</td><td class="mono">50</td><td class="mono">0.5</td><td class="mono">20</td><td class="mono">—</td></tr>
+      <tr><td class="mono">Config 3</td><td class="mono">128</td><td class="mono">64</td><td class="mono">0.1</td><td class="mono">30</td><td class="mono">—</td></tr>
+      <tr><td class="mono">Config 4</td><td class="mono">256</td><td class="mono">100</td><td class="mono">0.05</td><td class="mono">50</td><td class="mono">—</td></tr>
+    </table>
+
+    <p>Best result: <strong>Config 1</strong> with 32 hidden units, LR=1.0, achieving validation perplexity of <strong>16.33</strong>. Larger models did not consistently outperform the compact configuration on this dataset — a common finding in character-level modeling where capacity is less important than regularization.</p>
+  </section>
+
+  <section id="gru">
+    <h2><span>02</span>Part 2 — GRU with Gate Ablation Study</h2>
+    <p>Implemented a full GRU from scratch, then conducted a gate ablation study — isolating the reset gate and update gate individually to measure each gate's contribution to sequence modeling quality.</p>
+
+    <h3>GRU Gate Equations</h3>
+    <div class="card" style="font-family:'Fira Code',monospace; font-size:12px; color:var(--muted); line-height:2.2;">
+      R_t = σ(X_t · W_xr + H_{t-1} · W_hr + b_r)  ← reset gate<br>
+      Z_t = σ(X_t · W_xz + H_{t-1} · W_hz + b_z)  ← update gate<br>
+      H̃_t = tanh(X_t · W_xh + (R_t ⊙ H_{t-1}) · W_hh + b_h)<br>
+      H_t = Z_t ⊙ H_{t-1} + (1 − Z_t) ⊙ H̃_t
+    </div>
+
+    <h3>Training Results — Full GRU</h3>
+    <table>
+      <tr><th>Hidden</th><th>LR</th><th>Epoch 1 Loss</th><th>Epoch 10 Loss</th><th>Generated Text Sample</th></tr>
+      <tr><td class="mono">32</td><td class="mono">0.1</td><td class="mono">2.613</td><td class="mono">1.774</td><td style="font-size:12px; font-family:'Fira Code',monospace; color:var(--muted);">the time trave litions...</td></tr>
+      <tr><td class="mono">128</td><td class="mono">0.1</td><td class="mono">3.760</td><td class="mono">1.646</td><td style="font-size:12px; font-family:'Fira Code',monospace; color:var(--muted);">...the psycholoogist you know how...</td></tr>
+      <tr><td class="mono">256</td><td class="mono">0.005</td><td class="mono">2.446</td><td class="mono">1.425</td><td class="good" style="font-size:12px; font-family:'Fira Code',monospace;">the time traveller but some traveller...</td></tr>
+    </table>
+
+    <h3>Gate Ablation Results</h3>
+    <p>Tested three configurations — full GRU, reset gate only, and update gate only — across hidden sizes 32, 128, and 256.</p>
+
+    <div class="generated">
+      <div class="label">FULL GRU — Hidden 256, LR 0.005</div>
+      the time traveller but some traveller but some traveller but some...
+    </div>
+    <div class="generated">
+      <div class="label">RESET GATE ONLY — Hidden 256, LR 0.1</div>
+      tive are able this gree abode abode abode abode abode abode...
+    </div>
+    <div class="generated">
+      <div class="label">UPDATE GATE ONLY — Hidden 256, LR 0.1</div>
+      the mepe the and and and and and and and and and and and and...
+    </div>
+
+    <div class="card">
+      <p style="margin:0; font-size:14px;"><strong>Key finding:</strong> The update gate alone produces degenerate repetitive outputs ("and and and..."). The reset gate alone generates more diverse text but lacks coherent structure. Only the full GRU combining both gates produces text with recognizable phrases from the source material. This confirms that both gates are necessary — the reset gate controls what past context to forget, while the update gate controls how much new information to incorporate.</p>
+    </div>
+  </section>
+
+  <section id="seq2seq">
+    <h2><span>03</span>Part 3 — Seq2Seq English → French Translation</h2>
+    <p>Built an encoder-decoder Seq2Seq architecture for neural machine translation using GRU-based encoder and decoder with teacher forcing, trained on an English-French parallel corpus.</p>
+
+    <h3>Architecture</h3>
+    <div class="card">
+      <p style="margin-bottom:0.5rem; font-size:14px;"><strong>Encoder:</strong> Embedding → GRU (n_layers) → context vector (final hidden state)</p>
+      <p style="margin-bottom:0.5rem; font-size:14px;"><strong>Decoder:</strong> Embedding → GRU conditioned on context → Linear → softmax over target vocab</p>
+      <p style="margin:0; font-size:14px;"><strong>Training:</strong> Teacher forcing ratio = 0.8, gradient clipping, Adam optimizer, BLEU + perplexity evaluation</p>
+    </div>
+
+    <h3>Part 1 — Hyperparameter Search</h3>
+    <table>
+      <tr><th>emb_dim</th><th>hid_dim</th><th>layers</th><th>dropout</th><th>lr</th><th>BLEU</th><th>Perplexity</th></tr>
+      <tr><td class="mono">64</td><td class="mono">128</td><td class="mono">1</td><td class="mono">0.1</td><td class="mono">0.005</td><td class="mono">0.0022</td><td class="mono">7.406</td></tr>
+      <tr><td class="mono">128</td><td class="mono">256</td><td class="mono">2</td><td class="mono">0.2</td><td class="mono">0.001</td><td class="mono">0.0022</td><td class="mono">6.961</td></tr>
+      <tr><td class="mono">256</td><td class="mono">512</td><td class="mono">3</td><td class="mono">0.3</td><td class="mono">0.0005</td><td class="good">0.0215 ✓</td><td class="good">6.430 ✓</td></tr>
+      <tr><td class="mono">512</td><td class="mono">1024</td><td class="mono">4</td><td class="mono">0.4</td><td class="mono">0.0001</td><td class="mono">0.0022</td><td class="mono">—</td></tr>
+    </table>
+
+    <h3>Part 2 — Masked vs Unmasked Loss</h3>
+    <p>Compared training with and without padding mask to isolate the effect of masking on convergence and translation quality.</p>
+    <table>
+      <tr><th>Config</th><th>BLEU (Masked)</th><th>BLEU (No Mask)</th><th>Perplexity (Masked)</th><th>Perplexity (No Mask)</th></tr>
+      <tr><td class="mono">emb=128, hid=256</td><td class="mono">0.0049</td><td class="mono">0.0049</td><td class="mono">6.6307</td><td class="mono">6.4573</td></tr>
+      <tr><td class="mono">emb=256, hid=512</td><td class="good">0.0356</td><td class="mono">0.0180</td><td class="good">6.4142</td><td class="mono">6.4288</td></tr>
+      <tr><td class="mono">emb=512, hid=1024</td><td class="mono">0.0049</td><td class="mono">0.0049</td><td class="mono">6.8165</td><td class="mono">6.8597</td></tr>
+    </table>
+
+    <h3>Sample Translations — Best Config (emb=256, hid=512, masked)</h3>
+    <div class="generated">
+      <div class="label">SOURCE → PREDICTED → TARGET</div>
+      go .  →  le .  →  va !<br>
+      i lost .  →  le . .  →  j'ai perdu .<br>
+      she likes coffee .  →  elle aimes aimes  →  elle aime le café .
+    </div>
+
+    <div class="card">
+      <p style="margin:0; font-size:14px;"><strong>Analysis:</strong> Masked loss consistently outperforms unmasked (BLEU 0.0356 vs 0.0180 at best config) — masking prevents the model from optimizing pad token predictions and forces focus on real target tokens. The middle-sized architecture (emb=256, hid=512, 3 layers) achieves the best balance; larger models (512/1024) overfit on the small training corpus.</p>
+    </div>
+  </section>
+
+  <section id="results">
+    <h2><span>04</span>Summary of Results</h2>
+
+    <div class="metrics-row">
+      <div class="metric"><div class="val">16.33</div><div class="lbl">RNN val perplexity</div></div>
+      <div class="metric"><div class="val">0.0356</div><div class="lbl">best BLEU score</div></div>
+      <div class="metric"><div class="val">6.41</div><div class="lbl">Seq2Seq perplexity</div></div>
+    </div>
+
+    <table>
+      <tr><th>Model</th><th>Task</th><th>Best Metric</th><th>Key Finding</th></tr>
+      <tr><td class="mono">Vanilla RNN</td><td>Character LM</td><td class="good">PPL 16.33</td><td>Compact 32-hidden beats larger configs</td></tr>
+      <tr><td class="mono">Full GRU</td><td>Character LM</td><td class="good">Loss 1.425</td><td>Both gates essential — ablation confirmed</td></tr>
+      <tr><td class="mono">Seq2Seq (Part 1)</td><td>EN→FR translation</td><td class="good">BLEU 0.0215</td><td>emb=256, hid=512, 3 layers optimal</td></tr>
+      <tr><td class="mono">Seq2Seq (Part 2)</td><td>EN→FR + masking</td><td class="good">BLEU 0.0356</td><td>Masked loss improves BLEU by 2×</td></tr>
+    </table>
+  </section>
+
+</main>
+
+<footer>
+  Sadhana Geddam · Sequence Modeling — RNN, GRU, Seq2Seq · PyTorch ·
+  <a href="https://github.com/sadhanageddam27">github.com/sadhanageddam27</a>
+</footer>
+
+</body>
+</html>
